@@ -1,10 +1,9 @@
 'use client'
 
-import { ThemeToggle } from '@/components/theme/ThemeToggle'
 import { LanguageToggle } from './LanguageToggle'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 
 interface TopBarProps {
   onMenuClick: () => void
@@ -13,11 +12,13 @@ interface TopBarProps {
 export function TopBar({ onMenuClick }: TopBarProps) {
   const t = useTranslations('auth')
   const router = useRouter()
+  const locale = useLocale()
 
   const handleLogout = async () => {
     const supabase = createClient()
     await supabase.auth.signOut()
-    router.push('/login')
+    router.replace(`/${locale}/login`)
+    router.refresh()
   }
 
   return (
@@ -25,7 +26,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
-          className="p-2 rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
+          className="p-2 rounded-lg hover:bg-neutral-200 transition-colors"
           aria-label="Toggle menu"
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -39,10 +40,9 @@ export function TopBar({ onMenuClick }: TopBarProps) {
 
       <div className="flex items-center gap-2">
         <LanguageToggle />
-        <ThemeToggle />
         <button
           onClick={handleLogout}
-          className="px-3 py-1.5 text-sm rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
+          className="px-3 py-1.5 text-sm rounded-lg hover:bg-neutral-200 transition-colors"
         >
           {t('logout')}
         </button>

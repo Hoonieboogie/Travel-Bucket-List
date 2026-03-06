@@ -1,6 +1,7 @@
 'use client'
 
 import { createClient } from '@/lib/supabase/client'
+import { useLocale } from 'next-intl'
 
 type Provider = 'google' | 'github' | 'kakao'
 
@@ -17,12 +18,17 @@ const providerColors: Record<Provider, string> = {
 }
 
 export function LoginButton({ provider, label }: { provider: Provider; label: string }) {
+  const locale = useLocale()
+
   const handleLogin = async () => {
     const supabase = createClient()
+    // Pass current locale as `next` so the callback redirects to the right locale
+    const redirectTo = `${window.location.origin}/auth/callback?next=/${locale}`
     await supabase.auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo,
+        queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined,
       },
     })
   }

@@ -29,7 +29,6 @@ export async function updateSession(request: NextRequest) {
 
   if (
     !user &&
-    !request.nextUrl.pathname.startsWith('/login') &&
     !request.nextUrl.pathname.includes('/login') &&
     !request.nextUrl.pathname.startsWith('/auth')
   ) {
@@ -38,7 +37,12 @@ export async function updateSession(request: NextRequest) {
     const segments = request.nextUrl.pathname.split('/')
     const locale = ['en', 'ko'].includes(segments[1]) ? segments[1] : 'en'
     url.pathname = `/${locale}/login`
-    return NextResponse.redirect(url)
+    const redirectResponse = NextResponse.redirect(url)
+    // Copy refreshed session cookies onto the redirect so they are not lost
+    supabaseResponse.cookies.getAll().forEach(({ name, value, ...rest }) => {
+      redirectResponse.cookies.set(name, value, rest as Parameters<typeof redirectResponse.cookies.set>[2])
+    })
+    return redirectResponse
   }
 
   return supabaseResponse

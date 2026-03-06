@@ -10,6 +10,10 @@ vi.mock('@/lib/supabase/client', () => ({
   }),
 }))
 
+vi.mock('next-intl', () => ({
+  useLocale: () => 'en',
+}))
+
 describe('LoginButton', () => {
   it('renders provider name', () => {
     render(<LoginButton provider="google" label="Log in with Google" />)
