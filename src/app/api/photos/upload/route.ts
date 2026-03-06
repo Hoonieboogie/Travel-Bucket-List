@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { rateLimit } from '@/lib/rateLimit'
 import { NextRequest, NextResponse } from 'next/server'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -11,6 +12,11 @@ export async function POST(request: NextRequest) {
 
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const clientIp = request.headers.get('x-forwarded-for') || 'unknown'
+  if (!rateLimit(`upload:${clientIp}`, 20, 60 * 1000)) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   }
 
   const formData = await request.formData()
