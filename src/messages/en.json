@@ -21,12 +21,16 @@
   },
   "place": {
     "uploadPhotos": "Upload Photos",
-    "maxPhotos": "Up to 5 photos (max 5MB each)",
+    "maxPhotos": "Up to 6 photos (max 5MB each)",
     "dragDrop": "Drag & drop or click to upload",
     "defaultImage": "Default city image",
     "deletePlace": "Delete Place",
     "editPlace": "Edit Place",
-    "photos": "Photos"
+    "markVisited": "Mark as Visited",
+    "markBucket": "Move to Bucket List",
+    "photos": "Photos",
+    "savePhotos": "Save Photos",
+    "saving": "Saving..."
   },
   "settings": {
     "language": "Language",

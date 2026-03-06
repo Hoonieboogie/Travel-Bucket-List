@@ -29,7 +29,7 @@ export function PhotoUploader({ files, onFilesChange }: PhotoUploaderProps) {
     }
 
     const total = files.length + validFiles.length
-    if (total > 5) {
+    if (total > 6) {
       setError(t('maxPhotos'))
       return
     }
@@ -48,7 +48,7 @@ export function PhotoUploader({ files, onFilesChange }: PhotoUploaderProps) {
         onDragLeave={() => setIsDragging(false)}
         onDrop={(e) => { e.preventDefault(); setIsDragging(false); addFiles(e.dataTransfer.files) }}
         className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-          isDragging ? 'border-[var(--accent)] bg-orange-50 dark:bg-orange-950/20' : 'border-[var(--border)]'
+          isDragging ? 'border-[var(--accent)] bg-orange-50' : 'border-[var(--border)]'
         }`}
         onClick={() => document.getElementById('photo-input')?.click()}
       >

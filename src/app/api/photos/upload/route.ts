@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_SIZE = 5 * 1024 * 1024
-const MAX_PHOTOS_PER_PLACE = 5
+const MAX_PHOTOS_PER_PLACE = 6
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     .eq('place_id', placeId)
 
   if ((count || 0) + files.length > MAX_PHOTOS_PER_PLACE) {
-    return NextResponse.json({ error: 'Maximum 5 photos per place' }, { status: 400 })
+    return NextResponse.json({ error: 'Maximum 6 photos per place' }, { status: 400 })
   }
 
   const uploadedPhotos = []

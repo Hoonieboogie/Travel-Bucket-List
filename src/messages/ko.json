@@ -21,12 +21,16 @@
   },
   "place": {
     "uploadPhotos": "사진 업로드",
-    "maxPhotos": "최대 5장 (각 5MB 이하)",
+    "maxPhotos": "최대 6장 (각 5MB 이하)",
     "dragDrop": "드래그 앤 드롭 또는 클릭하여 업로드",
     "defaultImage": "기본 도시 이미지",
     "deletePlace": "장소 삭제",
     "editPlace": "장소 수정",
-    "photos": "사진"
+    "markVisited": "방문 완료로 변경",
+    "markBucket": "버킷 리스트로 이동",
+    "photos": "사진",
+    "savePhotos": "사진 저장",
+    "saving": "저장 중..."
   },
   "settings": {
     "language": "언어",
