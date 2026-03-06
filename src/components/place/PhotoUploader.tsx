@@ -29,7 +29,7 @@ export function PhotoUploader({ files, onFilesChange }: PhotoUploaderProps) {
     }
 
     const total = files.length + validFiles.length
-    if (total > 6) {
+    if (total >= 6) {
       setError(t('maxPhotos'))
       return
     }

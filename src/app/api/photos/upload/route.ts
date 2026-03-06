@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     .select('*', { count: 'exact', head: true })
     .eq('place_id', placeId)
 
-  if ((count || 0) + files.length > MAX_PHOTOS_PER_PLACE) {
+  if ((count || 0) + files.length >= MAX_PHOTOS_PER_PLACE) {
     return NextResponse.json({ error: 'Maximum 6 photos per place' }, { status: 400 })
   }
 
