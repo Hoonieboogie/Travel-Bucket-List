@@ -1,8 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 
 export async function DELETE(
-  _request: Request,
+  _request: NextRequest,
   { params }: { params: Promise<{ photoId: string }> }
 ) {
   const supabase = await createClient()
@@ -14,22 +14,39 @@ export async function DELETE(
 
   const { photoId } = await params
 
-  // RLS policy on photos table ensures only the owner's photos are visible
-  const { data: photo } = await supabase
+  // RLS policy ensures only the owner's photos are visible
+  const { data: photo, error: selectError } = await supabase
     .from('photos')
     .select('storage_path')
     .eq('id', photoId)
-    .single() as { data: { storage_path: string } | null }
+    .single()
 
+  // PGRST116 = "no rows returned" (legitimate not-found); any other error is a DB failure
+  if (selectError && selectError.code !== 'PGRST116') {
+    return NextResponse.json({ error: 'Database error' }, { status: 500 })
+  }
   if (!photo) {
     return NextResponse.json({ error: 'Photo not found' }, { status: 404 })
   }
 
   // Delete file from Supabase Storage
-  await supabase.storage.from('photos').remove([photo.storage_path])
+  const { error: storageError } = await supabase.storage
+    .from('photos')
+    .remove([(photo as { storage_path: string }).storage_path])
+
+  if (storageError) {
+    return NextResponse.json({ error: 'Storage error' }, { status: 500 })
+  }
 
   // Delete DB row (RLS enforces ownership on delete too)
-  await supabase.from('photos').delete().eq('id', photoId)
+  const { error: deleteError } = await supabase
+    .from('photos')
+    .delete()
+    .eq('id', photoId)
+
+  if (deleteError) {
+    return NextResponse.json({ error: 'Database error' }, { status: 500 })
+  }
 
   return NextResponse.json({ success: true })
 }

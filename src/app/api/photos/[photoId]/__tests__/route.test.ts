@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// We mock the entire supabase server module before importing the route
 const mockGetUser = vi.fn()
 const mockSelect = vi.fn()
 const mockSingle = vi.fn()
@@ -8,7 +7,6 @@ const mockRemove = vi.fn()
 const mockDeleteFn = vi.fn()
 const mockEq = vi.fn()
 
-// The mock factory returns a consistent chain
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(() => ({
     auth: { getUser: mockGetUser },
@@ -16,7 +14,7 @@ vi.mock('@/lib/supabase/server', () => ({
       select: mockSelect.mockReturnThis(),
       eq: mockEq.mockReturnThis(),
       single: mockSingle,
-      delete: mockDeleteFn.mockReturnThis(),
+      delete: mockDeleteFn,
     })),
     storage: {
       from: vi.fn(() => ({ remove: mockRemove })),
@@ -24,7 +22,6 @@ vi.mock('@/lib/supabase/server', () => ({
   })),
 }))
 
-// Dynamic import AFTER mocks are registered
 const { DELETE } = await import('../route')
 
 function makeParams(photoId: string) {
@@ -34,34 +31,60 @@ function makeParams(photoId: string) {
 describe('DELETE /api/photos/[photoId]', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // Default: delete().eq() chain returns no error
+    mockDeleteFn.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) })
   })
 
   it('returns 401 when not authenticated', async () => {
     mockGetUser.mockResolvedValue({ data: { user: null } })
-    const res = await DELETE(new Request('http://localhost'), makeParams('any-id'))
+    const res = await DELETE(new Request('http://localhost') as any, makeParams('any-id'))
     expect(res.status).toBe(401)
     const body = await res.json()
     expect(body.error).toBe('Unauthorized')
   })
 
-  it('returns 404 when photo not found or not owned by user', async () => {
+  it('returns 404 when photo not found', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } })
-    mockSingle.mockResolvedValue({ data: null })
-    const res = await DELETE(new Request('http://localhost'), makeParams('no-such-photo'))
+    mockSingle.mockResolvedValue({ data: null, error: { code: 'PGRST116' } })
+    const res = await DELETE(new Request('http://localhost') as any, makeParams('no-such-photo'))
     expect(res.status).toBe(404)
+    const body = await res.json()
+    expect(body.error).toBe('Photo not found')
   })
 
-  it('deletes photo from storage and DB, returns 200 with success:true', async () => {
+  it('returns 500 when DB select fails with unexpected error', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } })
-    mockSingle.mockResolvedValue({ data: { storage_path: 'user-1/place-1/abc.jpg' } })
-    mockRemove.mockResolvedValue({ error: null })
-    // delete().eq() chain
-    mockDeleteFn.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) })
+    mockSingle.mockResolvedValue({ data: null, error: { code: 'UNEXPECTED' } })
+    const res = await DELETE(new Request('http://localhost') as any, makeParams('photo-1'))
+    expect(res.status).toBe(500)
+  })
 
-    const res = await DELETE(new Request('http://localhost'), makeParams('photo-1'))
+  it('returns 500 when storage.remove fails', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } })
+    mockSingle.mockResolvedValue({ data: { storage_path: 'user-1/p1/abc.jpg' }, error: null })
+    mockRemove.mockResolvedValue({ error: { message: 'storage error' } })
+    const res = await DELETE(new Request('http://localhost') as any, makeParams('photo-1'))
+    expect(res.status).toBe(500)
+  })
+
+  it('returns 500 when DB delete fails', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } })
+    mockSingle.mockResolvedValue({ data: { storage_path: 'user-1/p1/abc.jpg' }, error: null })
+    mockRemove.mockResolvedValue({ error: null })
+    mockDeleteFn.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: { message: 'db error' } }) })
+    const res = await DELETE(new Request('http://localhost') as any, makeParams('photo-1'))
+    expect(res.status).toBe(500)
+  })
+
+  it('deletes from storage and DB, returns 200 success', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } })
+    mockSingle.mockResolvedValue({ data: { storage_path: 'user-1/p1/abc.jpg' }, error: null })
+    mockRemove.mockResolvedValue({ error: null })
+    mockDeleteFn.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) })
+    const res = await DELETE(new Request('http://localhost') as any, makeParams('photo-1'))
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.success).toBe(true)
-    expect(mockRemove).toHaveBeenCalledWith(['user-1/place-1/abc.jpg'])
+    expect(mockRemove).toHaveBeenCalledWith(['user-1/p1/abc.jpg'])
   })
 })
