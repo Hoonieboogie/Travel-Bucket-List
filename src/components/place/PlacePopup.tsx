@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createClient } from '@/lib/supabase/client'
 import { validatePhoto } from '@/lib/photos'
@@ -28,6 +28,9 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
   const [photos, setPhotos] = useState<StoredPhoto[]>([])
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [fileError, setFileError] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const cityName = locale === 'ko' ? place.city_name_ko : place.city_name_en
@@ -35,6 +38,19 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
 
   const totalCount = photos.length + pendingFiles.length
   const canAddMore = totalCount < MAX_PHOTOS
+
+  // Memoize blob URLs so they are not re-created on every render
+  const pendingUrls = useMemo(
+    () => pendingFiles.map((f) => URL.createObjectURL(f)),
+    [pendingFiles]
+  )
+
+  // Revoke blob URLs when component unmounts or pendingFiles changes
+  useEffect(() => {
+    return () => {
+      pendingUrls.forEach((url) => URL.revokeObjectURL(url))
+    }
+  }, [pendingUrls])
 
   const loadPhotos = useCallback(async () => {
     const supabase = createClient()
@@ -67,16 +83,40 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
   }, [place.id, place.status, loadPhotos])
 
   async function handleDeletePhoto(photoId: string) {
-    await fetch(`/api/photos/${photoId}`, { method: 'DELETE' })
+    setDeletingId(photoId)
+    // Optimistic update
+    const previous = photos
     setPhotos((prev) => prev.filter((p) => p.id !== photoId))
+
+    const res = await fetch(`/api/photos/${photoId}`, { method: 'DELETE' })
+    if (!res.ok) {
+      // Rollback on failure
+      setPhotos(previous)
+    }
+    setDeletingId(null)
   }
 
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     if (!e.target.files) return
+    setFileError(null)
     const incoming = Array.from(e.target.files)
     const remaining = MAX_PHOTOS - photos.length - pendingFiles.length
-    const valid = incoming.filter((f) => validatePhoto(f).valid).slice(0, remaining)
-    setPendingFiles((prev) => [...prev, ...valid])
+
+    const validFiles: File[] = []
+    let hasInvalid = false
+    for (const file of incoming) {
+      const result = validatePhoto(file)
+      if (!result.valid) {
+        setFileError(result.error ?? 'Invalid file')
+        hasInvalid = true
+        break
+      }
+      validFiles.push(file)
+    }
+
+    if (!hasInvalid) {
+      setPendingFiles((prev) => [...prev, ...validFiles.slice(0, remaining)])
+    }
     e.target.value = ''
   }
 
@@ -85,14 +125,25 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
   }
 
   async function handleSavePhotos() {
+    setSaveError(null)
     setIsSaving(true)
-    const formData = new FormData()
-    formData.append('placeId', place.id)
-    pendingFiles.forEach((f) => formData.append('photos', f))
-    await fetch('/api/photos/upload', { method: 'POST', body: formData })
-    setPendingFiles([])
-    await loadPhotos()
-    setIsSaving(false)
+    try {
+      const formData = new FormData()
+      formData.append('placeId', place.id)
+      pendingFiles.forEach((f) => formData.append('photos', f))
+      const res = await fetch('/api/photos/upload', { method: 'POST', body: formData })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        setSaveError(body.error ?? 'Upload failed')
+        return
+      }
+      setPendingFiles([])
+      await loadPhotos()
+    } catch {
+      setSaveError('Upload failed')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
@@ -148,7 +199,7 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
             <div className="flex gap-2 overflow-x-auto pb-1">
               {/* Saved photos */}
               {photos.map((photo) => (
-                <div key={photo.id} className="relative flex-shrink-0 group">
+                <div key={photo.id} className="relative flex-shrink-0">
                   <img
                     src={photo.url}
                     alt=""
@@ -156,7 +207,8 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
                   />
                   <button
                     onClick={() => handleDeletePhoto(photo.id)}
-                    className="absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    disabled={deletingId === photo.id}
+                    className="absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white rounded-full text-xs flex items-center justify-center disabled:opacity-40 transition-opacity"
                   >
                     ✕
                   </button>
@@ -164,10 +216,10 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
               ))}
 
               {/* Pending previews */}
-              {pendingFiles.map((file, i) => (
-                <div key={`pending-${i}`} className="relative flex-shrink-0 group">
+              {pendingUrls.map((url, i) => (
+                <div key={url} className="relative flex-shrink-0">
                   <img
-                    src={URL.createObjectURL(file)}
+                    src={url}
                     alt=""
                     className="w-20 h-20 rounded-lg object-cover opacity-60"
                   />
@@ -200,7 +252,10 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
               onChange={handleFileSelect}
             />
 
-            {/* Save button — only shown when there are pending files */}
+            {fileError && <p className="text-red-500 text-xs">{fileError}</p>}
+            {saveError && <p className="text-red-500 text-xs">{saveError}</p>}
+
+            {/* Save button */}
             {pendingFiles.length > 0 && (
               <button
                 onClick={handleSavePhotos}
