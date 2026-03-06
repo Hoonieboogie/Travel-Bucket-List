@@ -34,6 +34,7 @@ export type Database = {
           latitude: number
           longitude: number
           status: 'visited' | 'bucket'
+          note: string | null
           created_at: string
         }
         Insert: {
@@ -46,6 +47,7 @@ export type Database = {
           latitude: number
           longitude: number
           status: 'visited' | 'bucket'
+          note?: string | null
           created_at?: string
         }
         Update: {
@@ -56,6 +58,7 @@ export type Database = {
           latitude?: number
           longitude?: number
           status?: 'visited' | 'bucket'
+          note?: string | null
         }
       }
       photos: {

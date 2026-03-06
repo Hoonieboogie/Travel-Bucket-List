@@ -30,7 +30,10 @@
     "markBucket": "Move to Bucket List",
     "photos": "Photos",
     "savePhotos": "Save Photos",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "note": "Note",
+    "notePlaceholder": "Write a note...",
+    "noteSaved": "Saved"
   },
   "settings": {
     "language": "Language",
@@ -43,6 +46,10 @@
     "filter": "Filter",
     "all": "All",
     "visitedOnly": "Visited",
-    "bucketOnly": "Bucket List"
+    "bucketOnly": "Bucket List",
+    "summary": "Summary",
+    "places": "Places",
+    "country": "Country",
+    "noPlaces": "No places yet"
   }
 }

@@ -20,11 +20,16 @@ interface PlacePopupProps {
   onClose: () => void
   onDelete: (id: string) => void
   onStatusChange: (id: string, status: 'visited' | 'bucket') => void
+  onNoteChange: (id: string, note: string) => void
 }
 
-export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePopupProps) {
+export function PlacePopup({ place, onClose, onDelete, onStatusChange, onNoteChange }: PlacePopupProps) {
   const t = useTranslations('place')
   const locale = useLocale()
+  // Track status locally so we can animate without closing the popup
+  const [localStatus, setLocalStatus] = useState<'visited' | 'bucket'>(place.status)
+  const [localNote, setLocalNote] = useState(place.note ?? '')
+  const [noteSaved, setNoteSaved] = useState(false)
   const [photos, setPhotos] = useState<StoredPhoto[]>([])
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const [isSaving, setIsSaving] = useState(false)
@@ -39,13 +44,11 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
   const totalCount = photos.length + pendingFiles.length
   const canAddMore = totalCount < MAX_PHOTOS
 
-  // Memoize blob URLs so they are not re-created on every render
   const pendingUrls = useMemo(
     () => pendingFiles.map((f) => URL.createObjectURL(f)),
     [pendingFiles]
   )
 
-  // Revoke blob URLs when component unmounts or pendingFiles changes
   useEffect(() => {
     return () => {
       pendingUrls.forEach((url) => URL.revokeObjectURL(url))
@@ -77,22 +80,32 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
   }, [place.id])
 
   useEffect(() => {
-    if (place.status === 'visited') {
+    if (localStatus === 'visited') {
       loadPhotos()
     }
-  }, [place.id, place.status, loadPhotos])
+  }, [localStatus, loadPhotos])
+
+  function handleStatusToggle() {
+    const newStatus = localStatus === 'bucket' ? 'visited' : 'bucket'
+    setLocalStatus(newStatus)
+    onStatusChange(place.id, newStatus)
+    // Only close when going back to bucket
+    if (newStatus === 'bucket') onClose()
+  }
+
+  async function handleNoteSave() {
+    if (localNote === (place.note ?? '')) return
+    await onNoteChange(place.id, localNote)
+    setNoteSaved(true)
+    setTimeout(() => setNoteSaved(false), 2000)
+  }
 
   async function handleDeletePhoto(photoId: string) {
     setDeletingId(photoId)
-    // Optimistic update
     const previous = photos
     setPhotos((prev) => prev.filter((p) => p.id !== photoId))
-
     const res = await fetch(`/api/photos/${photoId}`, { method: 'DELETE' })
-    if (!res.ok) {
-      // Rollback on failure
-      setPhotos(previous)
-    }
+    if (!res.ok) setPhotos(previous)
     setDeletingId(null)
   }
 
@@ -101,7 +114,6 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
     setFileError(null)
     const incoming = Array.from(e.target.files)
     const remaining = MAX_PHOTOS - photos.length - pendingFiles.length
-
     const validFiles: File[] = []
     let hasInvalid = false
     for (const file of incoming) {
@@ -113,7 +125,6 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
       }
       validFiles.push(file)
     }
-
     if (!hasInvalid) {
       setPendingFiles((prev) => [...prev, ...validFiles.slice(0, remaining)])
     }
@@ -152,14 +163,14 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm mx-4 bg-[var(--panel-bg)] rounded-2xl shadow-2xl p-5 space-y-4"
+        className="w-full max-w-sm mx-4 bg-[var(--panel-bg)] rounded-2xl shadow-2xl p-5 space-y-4 transition-all duration-300"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-bold text-lg">
-              {place.status === 'visited' ? '\u{1F451}' : '\u{2B50}'} {cityName}
+              {localStatus === 'visited' ? '\u{1F451}' : '\u{2B50}'} {cityName}
             </h3>
             <p className="text-sm text-[var(--text-secondary)]">{country}</p>
           </div>
@@ -167,48 +178,40 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
             onClick={onClose}
             className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-1"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </button>
         </div>
 
-        {/* Photo management — visited places only */}
-        {place.status === 'visited' && (
-          <div className="space-y-2">
+        {/* Photo section — animates in when status becomes 'visited' */}
+        <div
+          className={`overflow-hidden transition-all duration-300 ease-in-out ${
+            localStatus === 'visited' ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
+          }`}
+        >
+          <div className="space-y-3 pt-1">
+            {/* Count indicator */}
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">
-                {t('photos')}
-              </span>
-              <span className="text-xs text-[var(--text-secondary)]">
-                {totalCount} / {MAX_PHOTOS}
-              </span>
+              <span className="text-xs font-medium text-[var(--text-secondary)]">{t('photos')}</span>
+              <span className="text-xs text-[var(--text-secondary)]">{totalCount} / {MAX_PHOTOS}</span>
             </div>
 
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            {/* 3-column photo grid */}
+            <div className="grid grid-cols-3 gap-2">
               {/* Saved photos */}
               {photos.map((photo) => (
-                <div key={photo.id} className="relative flex-shrink-0">
+                <div key={photo.id} className="relative aspect-square">
                   <img
                     src={photo.url}
                     alt=""
-                    className="w-20 h-20 rounded-lg object-cover"
+                    className="w-full h-full rounded-xl object-cover"
                   />
                   <button
                     onClick={() => handleDeletePhoto(photo.id)}
                     disabled={deletingId === photo.id}
-                    className="absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white rounded-full text-xs flex items-center justify-center disabled:opacity-40 transition-opacity"
+                    className="absolute top-1 right-1 w-5 h-5 bg-black/60 text-white rounded-full text-xs flex items-center justify-center disabled:opacity-40 transition-opacity"
                   >
                     ✕
                   </button>
@@ -217,26 +220,26 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
 
               {/* Pending previews */}
               {pendingUrls.map((url, i) => (
-                <div key={url} className="relative flex-shrink-0">
+                <div key={url} className="relative aspect-square">
                   <img
                     src={url}
                     alt=""
-                    className="w-20 h-20 rounded-lg object-cover opacity-60"
+                    className="w-full h-full rounded-xl object-cover opacity-60"
                   />
                   <button
                     onClick={() => removePending(i)}
-                    className="absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white rounded-full text-xs flex items-center justify-center"
+                    className="absolute top-1 right-1 w-5 h-5 bg-black/60 text-white rounded-full text-xs flex items-center justify-center"
                   >
                     ✕
                   </button>
                 </div>
               ))}
 
-              {/* Add button */}
+              {/* Add tile */}
               {canAddMore && (
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-20 h-20 rounded-lg border-2 border-dashed border-[var(--border)] flex items-center justify-center flex-shrink-0 hover:border-[var(--accent)] transition-colors"
+                  className="aspect-square rounded-xl border-2 border-dashed border-[var(--border)] flex items-center justify-center hover:border-[var(--accent)] transition-colors"
                 >
                   <span className="text-2xl text-[var(--text-secondary)]">+</span>
                 </button>
@@ -255,7 +258,6 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
             {fileError && <p className="text-red-500 text-xs">{fileError}</p>}
             {saveError && <p className="text-red-500 text-xs">{saveError}</p>}
 
-            {/* Save button */}
             {pendingFiles.length > 0 && (
               <button
                 onClick={handleSavePhotos}
@@ -266,19 +268,35 @@ export function PlacePopup({ place, onClose, onDelete, onStatusChange }: PlacePo
               </button>
             )}
           </div>
-        )}
+        </div>
+
+        {/* Note */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="text-xs font-medium text-[var(--text-secondary)]">
+              {t('note')}
+            </label>
+            {noteSaved && (
+              <span className="text-xs text-green-500">{t('noteSaved')}</span>
+            )}
+          </div>
+          <textarea
+            value={localNote}
+            onChange={(e) => setLocalNote(e.target.value)}
+            onBlur={handleNoteSave}
+            placeholder={t('notePlaceholder')}
+            rows={3}
+            className="w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] resize-none focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+          />
+        </div>
 
         {/* Status toggle + delete */}
         <div className="flex gap-2">
           <button
-            onClick={() => {
-              const newStatus = place.status === 'bucket' ? 'visited' : 'bucket'
-              onStatusChange(place.id, newStatus)
-              onClose()
-            }}
+            onClick={handleStatusToggle}
             className="flex-1 py-2 text-sm rounded-lg bg-[var(--accent)] text-white hover:opacity-90 transition-opacity"
           >
-            {place.status === 'bucket' ? t('markVisited') : t('markBucket')}
+            {localStatus === 'bucket' ? t('markVisited') : t('markBucket')}
           </button>
           <button
             onClick={() => onDelete(place.id)}

@@ -1,9 +1,9 @@
 const MAPBOX_GEOCODING_BASE = 'https://api.mapbox.com/geocoding/v5/mapbox.places'
 
-export function buildGeocodingUrl(query: string, language: string): string {
+export function buildGeocodingUrl(query: string): string {
   const encoded = encodeURIComponent(query)
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN
-  return `${MAPBOX_GEOCODING_BASE}/${encoded}.json?access_token=${token}&types=place&language=${language}&limit=5`
+  return `${MAPBOX_GEOCODING_BASE}/${encoded}.json?access_token=${token}&types=place&language=en&limit=5`
 }
 
 export interface GeocodingResult {

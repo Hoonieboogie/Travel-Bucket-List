@@ -10,7 +10,7 @@ export function LanguageToggle() {
   return (
     <button
       onClick={() => updateLanguage(locale === 'en' ? 'ko' : 'en')}
-      className="px-3 py-1.5 text-sm font-medium rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors font-mono"
+      className="px-3 py-1.5 text-sm font-medium rounded-lg hover:bg-neutral-200 transition-colors font-mono"
     >
       {locale === 'en' ? '\uD55C' : 'EN'}
     </button>

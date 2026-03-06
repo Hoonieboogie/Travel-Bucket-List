@@ -17,6 +17,7 @@ interface AddPlaceModalProps {
     countryEn: string
     status: 'visited' | 'bucket'
     photos: File[]
+    note: string
   }) => void
 }
 
@@ -25,6 +26,7 @@ export function AddPlaceModal({ isOpen, onClose, onSubmit }: AddPlaceModalProps)
   const [selectedCity, setSelectedCity] = useState<GeocodingResult | null>(null)
   const [status, setStatus] = useState<'visited' | 'bucket'>('bucket')
   const [photos, setPhotos] = useState<File[]>([])
+  const [note, setNote] = useState('')
 
   if (!isOpen) return null
 
@@ -38,10 +40,12 @@ export function AddPlaceModal({ isOpen, onClose, onSubmit }: AddPlaceModalProps)
       countryKo: selectedCity.country,
       status,
       photos,
+      note,
     })
     setSelectedCity(null)
     setStatus('bucket')
     setPhotos([])
+    setNote('')
     onClose()
   }
 
@@ -64,7 +68,7 @@ export function AddPlaceModal({ isOpen, onClose, onSubmit }: AddPlaceModalProps)
             className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
               status === 'bucket'
                 ? 'bg-[var(--accent)] text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-[var(--text-primary)]'
+                : 'bg-neutral-100 text-[var(--text-primary)]'
             }`}
           >
             {t('map.bucketList')}
@@ -74,7 +78,7 @@ export function AddPlaceModal({ isOpen, onClose, onSubmit }: AddPlaceModalProps)
             className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
               status === 'visited'
                 ? 'bg-[var(--accent)] text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-[var(--text-primary)]'
+                : 'bg-neutral-100 text-[var(--text-primary)]'
             }`}
           >
             {t('map.visited')}
@@ -85,10 +89,23 @@ export function AddPlaceModal({ isOpen, onClose, onSubmit }: AddPlaceModalProps)
           <PhotoUploader files={photos} onFilesChange={setPhotos} />
         )}
 
+        <div>
+          <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+            {t('place.note')}
+          </label>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={t('place.notePlaceholder')}
+            rows={3}
+            className="w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] resize-none focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+          />
+        </div>
+
         <div className="flex gap-3 pt-2">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 rounded-lg border border-[var(--border)] text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            className="flex-1 py-2.5 rounded-lg border border-[var(--border)] text-sm font-medium hover:bg-neutral-100 transition-colors"
           >
             {t('common.cancel')}
           </button>

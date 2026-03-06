@@ -18,7 +18,7 @@ export function PlaceCard({ place, onClick }: PlaceCardProps) {
   return (
     <button
       onClick={onClick}
-      className="w-full text-left p-3 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors flex items-center gap-3"
+      className="w-full text-left p-3 rounded-lg hover:bg-neutral-100 transition-colors flex items-center gap-3"
     >
       <span className="text-xl">{place.status === 'visited' ? '\u{1F451}' : '\u{2B50}'}</span>
       <div>

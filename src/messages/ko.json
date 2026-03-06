@@ -30,7 +30,10 @@
     "markBucket": "버킷 리스트로 이동",
     "photos": "사진",
     "savePhotos": "사진 저장",
-    "saving": "저장 중..."
+    "saving": "저장 중...",
+    "note": "메모",
+    "notePlaceholder": "메모를 작성하세요...",
+    "noteSaved": "저장됨"
   },
   "settings": {
     "language": "언어",
@@ -43,6 +46,10 @@
     "filter": "필터",
     "all": "전체",
     "visitedOnly": "방문한 곳",
-    "bucketOnly": "버킷 리스트"
+    "bucketOnly": "버킷 리스트",
+    "summary": "요약",
+    "places": "장소",
+    "country": "국가",
+    "noPlaces": "아직 장소가 없습니다"
   }
 }

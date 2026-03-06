@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { buildGeocodingUrl, parseGeocodingResult, type GeocodingResult } from '@/lib/geocoding'
 
 interface CitySearchProps {
@@ -12,9 +12,9 @@ export function CitySearch({ onSelect }: CitySearchProps) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<GeocodingResult[]>([])
   const [isOpen, setIsOpen] = useState(false)
-  const locale = useLocale()
   const t = useTranslations('map')
   const debounceRef = useRef<NodeJS.Timeout>(undefined)
+  const skipNextFetchRef = useRef(false)
 
   useEffect(() => {
     if (query.length < 2) {
@@ -23,9 +23,15 @@ export function CitySearch({ onSelect }: CitySearchProps) {
     }
 
     clearTimeout(debounceRef.current)
+
+    if (skipNextFetchRef.current) {
+      skipNextFetchRef.current = false
+      return
+    }
+
     debounceRef.current = setTimeout(async () => {
       try {
-        const url = buildGeocodingUrl(query, locale)
+        const url = buildGeocodingUrl(query)
         const res = await fetch(url)
         const data = await res.json()
         const parsed = data.features?.map((f: any) => parseGeocodingResult(f)) || []
@@ -37,7 +43,7 @@ export function CitySearch({ onSelect }: CitySearchProps) {
     }, 300)
 
     return () => clearTimeout(debounceRef.current)
-  }, [query, locale])
+  }, [query])
 
   return (
     <div className="relative w-full">
@@ -54,11 +60,12 @@ export function CitySearch({ onSelect }: CitySearchProps) {
             <li key={i}>
               <button
                 onClick={() => {
+                  skipNextFetchRef.current = true
                   onSelect(result)
                   setQuery(result.cityName)
                   setIsOpen(false)
                 }}
-                className="w-full text-left px-4 py-3 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+                className="w-full text-left px-4 py-3 hover:bg-neutral-100 transition-colors"
               >
                 <span className="font-medium">{result.cityName}</span>
                 <span className="text-sm text-[var(--text-secondary)] ml-2">{result.country}</span>

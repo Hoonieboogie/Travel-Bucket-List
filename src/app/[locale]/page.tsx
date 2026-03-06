@@ -36,6 +36,7 @@ export default function HomePage() {
     countryKo: string
     status: 'visited' | 'bucket'
     photos: File[]
+    note: string
   }) => {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -50,9 +51,13 @@ export default function HomePage() {
       latitude: data.city.latitude,
       longitude: data.city.longitude,
       status: data.status,
+      note: data.note || null,
     } as never).select().single()
 
-    if (error || !place) return
+    if (error || !place) {
+      console.error('[addPlace] insert failed:', error)
+      return
+    }
 
     if (data.photos.length > 0) {
       const formData = new FormData()
@@ -75,6 +80,12 @@ export default function HomePage() {
     const supabase = createClient()
     await supabase.from('places').update({ status } as never).eq('id', id)
     updatePlace(id, { status })
+  }, [updatePlace])
+
+  const handleNoteChange = useCallback(async (id: string, note: string) => {
+    const supabase = createClient()
+    await supabase.from('places').update({ note: note || null } as never).eq('id', id)
+    updatePlace(id, { note: note || null })
   }, [updatePlace])
 
   const handleMarkerClick = useCallback((place: Place) => {
@@ -106,6 +117,7 @@ export default function HomePage() {
           onClose={() => setSelectedPlace(null)}
           onDelete={handleDelete}
           onStatusChange={handleStatusChange}
+          onNoteChange={handleNoteChange}
         />
       )}
     </div>
