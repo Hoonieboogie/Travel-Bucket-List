@@ -39,8 +39,8 @@ export async function updateSession(request: NextRequest) {
     url.pathname = `/${locale}/login`
     const redirectResponse = NextResponse.redirect(url)
     // Copy refreshed session cookies onto the redirect so they are not lost
-    supabaseResponse.cookies.getAll().forEach(({ name, value, ...rest }) => {
-      redirectResponse.cookies.set(name, value, rest as Parameters<typeof redirectResponse.cookies.set>[2])
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie.name, cookie.value)
     })
     return redirectResponse
   }

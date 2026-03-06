@@ -2,7 +2,6 @@
 
 import { LanguageToggle } from './LanguageToggle'
 import { createClient } from '@/lib/supabase/client'
-import { useRouter } from 'next/navigation'
 import { useTranslations, useLocale } from 'next-intl'
 
 interface TopBarProps {
@@ -11,14 +10,15 @@ interface TopBarProps {
 
 export function TopBar({ onMenuClick }: TopBarProps) {
   const t = useTranslations('auth')
-  const router = useRouter()
   const locale = useLocale()
 
   const handleLogout = async () => {
     const supabase = createClient()
-    await supabase.auth.signOut()
-    router.replace(`/${locale}/login`)
-    router.refresh()
+    const { error } = await supabase.auth.signOut()
+    if (error) {
+      console.error('Sign out error:', error.message)
+    }
+    window.location.href = `/${locale}/login`
   }
 
   return (
