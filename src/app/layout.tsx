@@ -1,9 +1,14 @@
 import type { Metadata } from 'next'
+import { JetBrains_Mono, Inter } from 'next/font/google'
+import { ThemeProvider } from 'next-themes'
 import './globals.css'
+
+const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' })
+const inter = Inter({ subsets: ['latin'], variable: '--font-sans' })
 
 export const metadata: Metadata = {
   title: "Let's Go",
-  description: 'Travel list website',
+  description: 'Mark your travels on the world map',
 }
 
 export default function RootLayout({
@@ -13,7 +18,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>{children}</body>
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased`}>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+          {children}
+        </ThemeProvider>
+      </body>
     </html>
   )
 }
