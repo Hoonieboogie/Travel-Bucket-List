@@ -1,0 +1,44 @@
+{
+  "common": {
+    "appName": "Let's Go",
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirm": "Confirm"
+  },
+  "auth": {
+    "login": "Log In",
+    "logout": "Log Out",
+    "loginWith": "Log in with {provider}"
+  },
+  "map": {
+    "addPlace": "Add Place",
+    "visited": "Visited",
+    "bucketList": "Want to Visit",
+    "searchPlaceholder": "Search for a city...",
+    "noPlaces": "No places added yet"
+  },
+  "place": {
+    "uploadPhotos": "Upload Photos",
+    "maxPhotos": "Up to 5 photos (max 5MB each)",
+    "dragDrop": "Drag & drop or click to upload",
+    "defaultImage": "Default city image",
+    "deletePlace": "Delete Place",
+    "editPlace": "Edit Place",
+    "photos": "Photos"
+  },
+  "settings": {
+    "language": "Language",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "sidebar": {
+    "allPlaces": "All Places",
+    "filter": "Filter",
+    "all": "All",
+    "visitedOnly": "Visited",
+    "bucketOnly": "Bucket List"
+  }
+}

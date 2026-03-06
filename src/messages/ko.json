@@ -1,0 +1,44 @@
+{
+  "common": {
+    "appName": "Let's Go",
+    "loading": "로딩 중...",
+    "save": "저장",
+    "cancel": "취소",
+    "delete": "삭제",
+    "confirm": "확인"
+  },
+  "auth": {
+    "login": "로그인",
+    "logout": "로그아웃",
+    "loginWith": "{provider}로 로그인"
+  },
+  "map": {
+    "addPlace": "장소 추가",
+    "visited": "방문 완료",
+    "bucketList": "가고 싶은 곳",
+    "searchPlaceholder": "도시를 검색하세요...",
+    "noPlaces": "아직 추가된 장소가 없습니다"
+  },
+  "place": {
+    "uploadPhotos": "사진 업로드",
+    "maxPhotos": "최대 5장 (각 5MB 이하)",
+    "dragDrop": "드래그 앤 드롭 또는 클릭하여 업로드",
+    "defaultImage": "기본 도시 이미지",
+    "deletePlace": "장소 삭제",
+    "editPlace": "장소 수정",
+    "photos": "사진"
+  },
+  "settings": {
+    "language": "언어",
+    "theme": "테마",
+    "light": "라이트",
+    "dark": "다크"
+  },
+  "sidebar": {
+    "allPlaces": "모든 장소",
+    "filter": "필터",
+    "all": "전체",
+    "visitedOnly": "방문한 곳",
+    "bucketOnly": "버킷 리스트"
+  }
+}
