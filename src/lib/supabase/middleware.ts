@@ -30,10 +30,14 @@ export async function updateSession(request: NextRequest) {
   if (
     !user &&
     !request.nextUrl.pathname.startsWith('/login') &&
+    !request.nextUrl.pathname.includes('/login') &&
     !request.nextUrl.pathname.startsWith('/auth')
   ) {
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
+    // Extract locale from path or default to 'en'
+    const segments = request.nextUrl.pathname.split('/')
+    const locale = ['en', 'ko'].includes(segments[1]) ? segments[1] : 'en'
+    url.pathname = `/${locale}/login`
     return NextResponse.redirect(url)
   }
 
